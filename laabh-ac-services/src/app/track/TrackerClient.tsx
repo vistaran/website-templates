@@ -41,12 +41,16 @@ export default function TrackerClient() {
 
   const fetchTracking = async (searchRef: string, searchPhone: string) => {
     if (!searchRef) return;
+    if (!searchPhone || searchPhone.replace(/\D/g, '').length < 7) {
+      setError('Enter the phone number used when booking (at least 7 digits).');
+      setBooking(null);
+      return;
+    }
     setLoading(true);
     setError('');
 
     try {
-      let url = `/api/track?ref=${encodeURIComponent(searchRef)}`;
-      if (searchPhone) url += `&phone=${encodeURIComponent(searchPhone)}`;
+      const url = `/api/track?ref=${encodeURIComponent(searchRef)}&phone=${encodeURIComponent(searchPhone)}`;
 
       const res = await fetch(url);
       const data = await res.json();
@@ -124,13 +128,15 @@ export default function TrackerClient() {
           </div>
 
           <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Registered Mobile (Optional)</label>
+            <label className="form-label">Registered Mobile *</label>
             <input
               type="tel"
-              placeholder="10-digit mobile number"
+              placeholder="Phone used when booking"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               className="form-input"
+              required
+              minLength={7}
             />
           </div>
 

@@ -11,14 +11,19 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: 'Booking reference is required' }, { status: 400 });
     }
 
+    if (!phone || phone.replace(/\D/g, '').length < 7) {
+      return NextResponse.json(
+        { error: 'Phone number is required to look up a booking.' },
+        { status: 400 }
+      );
+    }
+
     const booking = await prisma.booking.findFirst({
       where: {
         bookingRef: ref,
-        customer: phone
-          ? {
-              phone: { contains: phone.slice(-10) },
-            }
-          : undefined,
+        customer: {
+          phone: { contains: phone.replace(/\D/g, '').slice(-10) },
+        },
       },
       include: {
         customer: {
