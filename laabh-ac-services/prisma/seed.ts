@@ -37,25 +37,32 @@ async function main() {
     console.log('✅ Business Settings updated with dynamic vendorPhone');
   }
 
-  // 2. Seed Default Admin User
-  const adminEmail = 'admin@laabhservices.com';
+  // 2. Seed Default Admin User (password must come from env — never a hardcoded default)
+  const adminEmail = process.env.ADMIN_SEED_EMAIL?.trim() || 'admin@laabhservices.com';
+  const adminSeedPassword = process.env.ADMIN_SEED_PASSWORD?.trim();
   const existingAdmin = await prisma.user.findUnique({
     where: { email: adminEmail },
   });
 
   if (!existingAdmin) {
-    const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash('admin123', salt);
+    if (!adminSeedPassword || adminSeedPassword.length < 12) {
+      console.warn(
+        '⚠️ Skipping admin seed: set ADMIN_SEED_PASSWORD (min 12 chars) to create the initial admin user.'
+      );
+    } else {
+      const salt = await bcrypt.genSalt(10);
+      const passwordHash = await bcrypt.hash(adminSeedPassword, salt);
 
-    await prisma.user.create({
-      data: {
-        email: adminEmail,
-        passwordHash,
-        name: 'Labh Admin',
-        role: 'ADMIN',
-      },
-    });
-    console.log(`✅ Admin user seeded (${adminEmail} / admin123)`);
+      await prisma.user.create({
+        data: {
+          email: adminEmail,
+          passwordHash,
+          name: 'Labh Admin',
+          role: 'ADMIN',
+        },
+      });
+      console.log(`✅ Admin user seeded (${adminEmail}). Password taken from ADMIN_SEED_PASSWORD.`);
+    }
   }
 
   // 3. Seed Technicians

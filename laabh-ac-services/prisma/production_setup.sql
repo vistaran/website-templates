@@ -221,9 +221,11 @@ ALTER TABLE `reminders` ADD CONSTRAINT `reminders_bookingId_fkey` FOREIGN KEY (`
 -- INITIAL SEED DATA
 -- ========================================================
 
--- Default Admin User (admin@laabhservices.com / admin123)
+-- Default Admin User — DO NOT use a known demo password in production.
+-- Create the admin via `ADMIN_SEED_PASSWORD` + `prisma db seed`, or replace this hash
+-- with bcrypt of your own strong password before running this script.
 INSERT INTO `users` (`id`, `email`, `passwordHash`, `name`, `role`)
-VALUES (1, 'admin@laabhservices.com', '$2a$10$wVb743e4983uYc79yXmG6OKq0JzQ7Zk8Yl1w0Pz5xM8l7wK1b6A5e', 'Labh Administrator', 'SUPER_ADMIN')
+VALUES (1, 'admin@laabhservices.com', 'REPLACE_WITH_BCRYPT_HASH_OF_YOUR_ADMIN_PASSWORD', 'Labh Administrator', 'SUPER_ADMIN')
 ON DUPLICATE KEY UPDATE `email` = `email`;
 
 -- Default Business Settings

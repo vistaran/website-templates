@@ -39,7 +39,8 @@ silently swallowed by a fake "message received" screen.
 
 ## Admin passcode
 
-The dashboard is gated by a client-side passcode (`AdminDashboard.tsx`). It is a demo gate,
+The dashboard is gated by a client-side passcode (`AdminDashboard.tsx`). Set
+`VITE_ADMIN_PASSCODE` in `.env` (falls back to a local demo value). This is a demo gate,
 not security — anyone can read it in the bundle, and the data is per-browser anyway. Replace it
 with real auth before this ever fronts shared data.
 
