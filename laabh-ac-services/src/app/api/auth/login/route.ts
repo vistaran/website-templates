@@ -40,9 +40,9 @@ export async function POST(req: Request) {
       role: user.role,
     });
 
+    // Token is httpOnly-cookie only — do not return JWT in the JSON body (XSS impact).
     const response = NextResponse.json({
       success: true,
-      token,
       user: {
         id: user.id,
         email: user.email,

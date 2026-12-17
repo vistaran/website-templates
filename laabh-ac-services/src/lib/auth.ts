@@ -2,7 +2,15 @@ import jwt from 'jsonwebtoken';
 import { cookies, headers } from 'next/headers';
 import prisma from './prisma';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'laabh_ac_services_super_secure_jwt_token_secret_key_2026_jwt';
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET?.trim();
+  if (!secret) {
+    throw new Error(
+      'JWT_SECRET is not set. Refusing to sign or verify tokens with a default secret.'
+    );
+  }
+  return secret;
+}
 
 export interface AuthSession {
   userId: number;
@@ -12,12 +20,12 @@ export interface AuthSession {
 }
 
 export function signToken(payload: AuthSession): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
+  return jwt.sign(payload, getJwtSecret(), { expiresIn: '7d' });
 }
 
 export function verifyToken(token: string): AuthSession | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as AuthSession;
+    return jwt.verify(token, getJwtSecret()) as AuthSession;
   } catch {
     return null;
   }
