@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import crypto from 'crypto';
 import { google } from 'googleapis';
 import { addMinutes, isBefore } from 'date-fns';
 import { fromZonedTime, formatInTimeZone } from 'date-fns-tz';
@@ -18,8 +19,30 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-app.use(cors());
+const allowedOrigin =
+  process.env.ALLOWED_ORIGIN ||
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined);
+app.use(
+  cors({
+    origin: allowedOrigin || false,
+  })
+);
 app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
+
+function getAdminPassword() {
+  const password = process.env.ADMIN_PASSWORD;
+  if (!password || !String(password).trim()) return null;
+  return String(password);
+}
+
+function passwordsMatch(provided, expected) {
+  if (provided == null || expected == null) return false;
+  const a = Buffer.from(String(provided));
+  const b = Buffer.from(String(expected));
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
 // Initialize Google OAuth2
 const oauth2Client = new google.auth.OAuth2(
@@ -53,44 +76,95 @@ const CONFIG = {
 // ==========================================
 // ADMIN OAUTH ROUTES
 // ==========================================
-app.get('/api/admin/google-calendar', (req, res) => {
-  // Security Check: Ensure only the business owner can connect a calendar
-  if (req.query.password !== process.env.ADMIN_PASSWORD) {
-    return res.status(401).send('<h3 style="color: red; text-align: center; margin-top: 50px;">Unauthorized: Incorrect Password</h3>');
+function startGoogleCalendarOAuth(req, res) {
+  const adminPassword = getAdminPassword();
+  if (!adminPassword) {
+    return res
+      .status(503)
+      .send(
+        '<h3 style="color: red; text-align: center; margin-top: 50px;">Admin password is not configured. Set a non-empty ADMIN_PASSWORD environment variable.</h3>'
+      );
   }
 
+  const provided =
+    (req.headers['x-admin-password'] && String(req.headers['x-admin-password'])) ||
+    (req.body && req.body.password != null ? String(req.body.password) : '') ||
+    (req.query && req.query.password != null ? String(req.query.password) : '');
+
+  if (req.method === 'GET' && !provided) {
+    return res.status(200).send(`<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Connect Google Calendar</title></head>
+<body style="font-family: system-ui, sans-serif; max-width: 420px; margin: 60px auto; padding: 0 16px;">
+  <h2>Connect Google Calendar</h2>
+  <p>Enter the admin password to start the OAuth flow. Do not put the password in the URL.</p>
+  <form method="POST" action="/api/admin/google-calendar">
+    <label style="display:block;margin-bottom:8px;">Admin password
+      <input type="password" name="password" required autocomplete="current-password"
+        style="display:block;width:100%;padding:8px;margin-top:4px;" />
+    </label>
+    <button type="submit" style="margin-top:12px;padding:8px 16px;">Continue</button>
+  </form>
+</body></html>`);
+  }
+
+  if (!passwordsMatch(provided, adminPassword)) {
+    return res
+      .status(401)
+      .send(
+        '<h3 style="color: red; text-align: center; margin-top: 50px;">Unauthorized: Incorrect Password</h3>'
+      );
+  }
+
+  const state = crypto.randomBytes(24).toString('hex');
+  res.cookie('oauth_state', state, {
+    httpOnly: true,
+    sameSite: 'lax',
+    maxAge: 10 * 60 * 1000,
+    secure: process.env.NODE_ENV === 'production',
+  });
+
   const url = oauth2Client.generateAuthUrl({
-    access_type: 'offline', // Ensures we get a refresh token
-    prompt: 'consent', // Force consent to guarantee refresh token on every new login
+    access_type: 'offline',
+    prompt: 'consent',
+    state,
     scope: [
       'https://www.googleapis.com/auth/calendar',
-      'https://www.googleapis.com/auth/calendar.events'
+      'https://www.googleapis.com/auth/calendar.events',
     ],
   });
   res.redirect(url);
-});
+}
+
+app.get('/api/admin/google-calendar', startGoogleCalendarOAuth);
+app.post('/api/admin/google-calendar', startGoogleCalendarOAuth);
 
 app.get('/api/admin/oauth2callback', async (req, res) => {
-  const { code } = req.query;
+  const { code, state } = req.query;
   if (!code) return res.status(400).send('No code provided');
+
+  const cookieHeader = req.headers.cookie || '';
+  const match = cookieHeader.match(/(?:^|;\s*)oauth_state=([^;]+)/);
+  const cookieState = match ? decodeURIComponent(match[1]) : '';
+  if (!state || !cookieState || String(state) !== cookieState) {
+    return res.status(403).send('Invalid OAuth state. Restart the connect flow from /api/admin/google-calendar.');
+  }
 
   try {
     const { tokens } = await oauth2Client.getToken(code);
     oauth2Client.setCredentials(tokens);
 
-    // Ensure tokens directory exists
     const dir = path.join(__dirname, 'tokens');
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
 
-    // Save the token payload to disk securely
     fs.writeFileSync(TOKEN_PATH, JSON.stringify(tokens));
-    
+    res.clearCookie('oauth_state');
+
     res.send(`
       <div style="font-family: Arial, sans-serif; text-align: center; padding: 50px;">
         <h2 style="color: #15803d;">Google Calendar Connected Successfully!</h2>
-        <p>Your OAuth refresh token has been securely saved to the server.</p>
+        <p>Your OAuth refresh token has been securely saved to the server (not shown in this page).</p>
         <p>You can now close this window and start accepting bookings.</p>
       </div>
     `);
@@ -161,12 +235,36 @@ app.get('/api/appointments/slots', async (req, res) => {
     res.json({ slots: availableSlots });
   } catch (error) {
     console.error('Error fetching slots:', error.message || error);
-    res.status(500).json({ error: 'Failed to fetch slots: ' + (error.message || String(error)) });
+    res.status(500).json({ error: 'Failed to fetch slots.' });
   }
 });
 
+const bookRateBuckets = new Map();
+function allowBookRequest(ip) {
+  const now = Date.now();
+  const windowMs = 60_000;
+  const max = 10;
+  const bucket = bookRateBuckets.get(ip) || [];
+  const recent = bucket.filter((t) => now - t < windowMs);
+  if (recent.length >= max) {
+    bookRateBuckets.set(ip, recent);
+    return false;
+  }
+  recent.push(now);
+  bookRateBuckets.set(ip, recent);
+  return true;
+}
+
 app.post('/api/appointments/book', async (req, res) => {
   try {
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown')
+      .toString()
+      .split(',')[0]
+      .trim();
+    if (!allowBookRequest(ip)) {
+      return res.status(429).json({ error: 'Too many booking attempts. Please try again later.' });
+    }
+
     if (!fs.existsSync(TOKEN_PATH)) {
       return res.status(401).json({ error: 'Google Calendar not connected. Please visit /api/admin/google-calendar first.' });
     }
@@ -182,7 +280,7 @@ app.post('/api/appointments/book', async (req, res) => {
       description: `Requirement: ${requirement || 'N/A'}`,
       start: { dateTime: startTime, timeZone: CONFIG.timeZone },
       end: { dateTime: endTime, timeZone: CONFIG.timeZone },
-      attendees: [{ email }], // <--- This tells Google who to invite
+      attendees: [{ email }],
       conferenceData: {
         createRequest: {
           requestId: Math.random().toString(36).substring(7),
@@ -195,18 +293,17 @@ app.post('/api/appointments/book', async (req, res) => {
       calendarId: process.env.GOOGLE_CALENDAR_ID || 'primary',
       resource: event,
       conferenceDataVersion: 1,
-      sendUpdates: 'all', // <--- This forces Google to instantly email the attendee!
+      sendUpdates: 'all',
     });
-
 
     res.json({
       success: true,
       meetLink: response.data.hangoutLink,
-      message: 'Booking confirmed and invite sent!'
+      message: 'Booking confirmed and invite sent!',
     });
   } catch (error) {
     console.error('Error booking:', error.message || error);
-    res.status(500).json({ error: 'Failed to book appointment: ' + (error.message || String(error)) });
+    res.status(500).json({ error: 'Failed to book appointment.' });
   }
 });
 

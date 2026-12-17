@@ -6,8 +6,8 @@ import { Snowflake, Lock, Mail, AlertCircle, ArrowRight } from 'lucide-react';
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('admin@laabhservices.com');
-  const [password, setPassword] = useState('admin123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -170,18 +170,6 @@ export default function AdminLoginPage() {
           </button>
         </form>
 
-        <div
-          style={{
-            marginTop: '2rem',
-            paddingTop: '1.25rem',
-            borderTop: '1px solid rgba(255, 255, 255, 0.1)',
-            textAlign: 'center',
-            fontSize: '0.8rem',
-            color: '#64748b',
-          }}
-        >
-          <p>Default Demo Credentials: admin@laabhservices.com / admin123</p>
-        </div>
       </div>
     </div>
   );

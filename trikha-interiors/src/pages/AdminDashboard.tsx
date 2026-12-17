@@ -95,13 +95,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    // Default studio demo credentials
-    if (passwordInput === 'atelier2026' || passwordInput === '1984' || passwordInput === 'admin') {
+    // Client-only demo gate. Prefer VITE_ADMIN_PASSCODE; keep a single local fallback for demos.
+    const expected = import.meta.env.VITE_ADMIN_PASSCODE?.trim() || 'atelier2026';
+    if (passwordInput === expected) {
       setIsAuthenticated(true);
       sessionStorage.setItem('ao_admin_auth', 'true');
       setAuthError('');
     } else {
-      setAuthError('Incorrect passcode. Use the demo passcode indicated below.');
+      setAuthError('Incorrect passcode.');
     }
   };
 
@@ -225,14 +226,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
               Sign In to Dashboard
             </button>
           </form>
-
-          {/* Reviewer / Evaluator credentials indicator */}
-          <div className="p-3 bg-[#EFECE6] border border-[#E8E0D5] text-xs text-[#55554E] space-y-1">
-            <span className="font-medium text-[#262622] block">Evaluation Passcode:</span>
-            <p>
-              Enter passcode: <code className="bg-white px-1.5 py-0.5 border border-[#D5D0C5] text-[#262622] font-mono font-semibold">atelier2026</code> or <code className="bg-white px-1.5 py-0.5 border border-[#D5D0C5] text-[#262622] font-mono font-semibold">1984</code>
-            </p>
-          </div>
 
           <div className="text-center pt-2">
             <button
