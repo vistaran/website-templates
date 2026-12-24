@@ -100,7 +100,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenQuote, onOpenCalculator, o
                   {businessInfo.name}
                 </span>
                 <span className="text-[9px] sm:text-xs font-semibold text-emerald-700 tracking-wide uppercase truncate max-w-[160px] xs:max-w-[200px] sm:max-w-none">
-                  {businessInfo.city}{businessInfo.secondaryCity ? ` & ${businessInfo.secondaryCity}` : ''}, {businessInfo.state}
+                  {businessInfo.city}{businessInfo.secondaryCity ? ` & ${businessInfo.secondaryCity}` : ''}{businessInfo.state ? `, ${businessInfo.state}` : ''}
                 </span>
               </div>
             </a>

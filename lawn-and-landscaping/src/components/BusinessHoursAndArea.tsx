@@ -31,7 +31,7 @@ export const BusinessHoursAndArea: React.FC<BusinessHoursAndAreaProps> = ({ onOp
             Our Location, Hours & Service Area
           </h2>
           <p className="mt-4 text-base sm:text-lg text-stone-600 leading-relaxed max-w-2xl mx-auto">
-            Headquartered in {businessInfo.city}, {businessInfo.state}, we provide rapid, reliable response times for homes and commercial facilities across {cityAreaLabel} and surrounding communities.
+            Headquartered in {businessInfo.city}{businessInfo.state ? `, ${businessInfo.state}` : ''}, we provide rapid, reliable response times for homes and commercial facilities across {cityAreaLabel} and surrounding communities.
           </p>
         </div>
 
@@ -179,14 +179,14 @@ export const BusinessHoursAndArea: React.FC<BusinessHoursAndAreaProps> = ({ onOp
                     }`}
                   >
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>{area.name}, {businessInfo.state}</span>
+                    <span>{area.name}{businessInfo.state ? `, ${businessInfo.state}` : ''}</span>
                     <span className="text-[10px] text-stone-500 font-normal">({area.county})</span>
                   </div>
                 ))}
               </div>
 
               <p className="text-xs text-stone-500 pt-2 leading-relaxed">
-                Don't see your specific neighborhood listed? If you are located within 25 miles of {businessInfo.city}, {businessInfo.state}, we are happy to visit your property for an estimate. Give us a call at <a href={`tel:${businessInfo.phoneRaw}`} className="text-emerald-700 font-bold underline">{businessInfo.phone}</a>.
+                Don't see your specific neighborhood listed? If you are located within 25 miles of {businessInfo.city}{businessInfo.state ? `, ${businessInfo.state}` : ''}, we are happy to visit your property for an estimate. Give us a call at <a href={`tel:${businessInfo.phoneRaw}`} className="text-emerald-700 font-bold underline">{businessInfo.phone}</a>.
               </p>
             </div>
 

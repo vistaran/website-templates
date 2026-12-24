@@ -34,7 +34,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenQuote, onOpenCalculator, o
                   {businessInfo.name}
                 </span>
                 <span className="text-xs text-emerald-400 font-medium">
-                  {cityAreaLabel}, {businessInfo.state}
+                  {cityAreaLabel}{businessInfo.state ? `, ${businessInfo.state}` : ''}
                 </span>
               </div>
             </div>
@@ -171,7 +171,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenQuote, onOpenCalculator, o
             <span className="font-semibold text-stone-300">Service Coverage:</span>
             {serviceAreas.map((a, i) => (
               <span key={a.name}>
-                {a.name}, {businessInfo.state} {i < serviceAreas.length - 1 && '•'}
+                {a.name}{businessInfo.state ? `, ${businessInfo.state}` : ''} {i < serviceAreas.length - 1 && '•'}
               </span>
             ))}
           </div>
@@ -179,7 +179,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenQuote, onOpenCalculator, o
 
         {/* Copyright Bottom */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-4 text-center sm:text-left">
-          <p>© {new Date().getFullYear()} {businessInfo.name}. All rights reserved. Locally operated in {businessInfo.city}, {businessInfo.state}.</p>
+          <p>© {new Date().getFullYear()} {businessInfo.name}. All rights reserved. Locally operated in {businessInfo.city}{businessInfo.state ? `, ${businessInfo.state}` : ''}.</p>
           <p className="text-stone-500">Commercial & Residential Outdoor Services</p>
         </div>
 

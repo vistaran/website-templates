@@ -90,7 +90,7 @@ export const SodCalculatorModal: React.FC<SodCalculatorModalProps> = ({
               Sod & Mulch Quantity Calculator
             </h3>
             <p className="text-xs text-stone-300">
-              Tailored for {businessInfo.city} & {businessInfo.state} yards with realistic local material & installation rates.
+              Tailored for {businessInfo.city}{businessInfo.state ? ` & ${businessInfo.state}` : ''} yards with realistic local material & installation rates.
             </p>
           </div>
           <button

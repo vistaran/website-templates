@@ -242,7 +242,7 @@ export const QuoteFormSection: React.FC<QuoteFormSectionProps> = ({
                       <input
                         type="text"
                         required
-                        placeholder={`123 Main St, ${businessInfo.city}, ${businessInfo.state}`}
+                        placeholder={`123 Main St, ${businessInfo.city}${businessInfo.state ? `, ${businessInfo.state}` : ''}`}
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
                         className="w-full px-4 py-2.5 rounded-xl bg-stone-900 border border-stone-800 text-white placeholder-stone-500 focus:outline-none focus:border-emerald-500 text-sm"
