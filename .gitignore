@@ -13,8 +13,6 @@ out/
 .vercel
 
 # env
-.env
-.env.*
 !.env.example
 
 # logs / misc
@@ -32,3 +30,8 @@ __pycache__/
 branch_structure.json
 temp_auto_push.bat
 temp_interactive_push.bat
+
+# OAuth / local secrets (do not commit at repo root or any package)
+tokens/
+**/tokens/
+config.bat
